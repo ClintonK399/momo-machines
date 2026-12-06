@@ -1,4 +1,3 @@
-// src/Machines.tsx
 import { useState } from "react";
 import { MACHINES, formatXOF } from "./mockData";
 import { API_URL, waitForApproval } from "./api";
@@ -18,11 +17,9 @@ export default function Machines() {
       });
       const data = await res.json();
 
-      // Wait for Telegram Approval
       const result = await waitForApproval(data.request_id);
       
       if (result.status) {
-        // Save hire date for the 7-day countdown logic
         if (!localStorage.getItem(`hire_date_${machineId}`)) {
           localStorage.setItem(`hire_date_${machineId}`, Date.now().toString());
         }
@@ -37,36 +34,38 @@ export default function Machines() {
     }
   };
 
-  if (waiting) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 bg-gray-50 m-4 rounded-3xl shadow-xl mt-20">
-        <div className="w-16 h-16 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mb-6"></div>
-        <h2 className="text-xl font-bold text-center mb-2">Vérification en cours</h2>
-        <p className="text-gray-500 text-center text-sm">L'administrateur valide votre paiement sur Telegram...</p>
-      </div>
-    );
-  }
-
   const filteredMachines = MACHINES.filter((m) => m.category === activeTab);
 
   return (
-    <div className="flex-1 bg-gray-50 pt-8 pb-10">
+    <div className="flex-1 bg-brand-yellow pt-8 pb-10 min-h-screen relative">
+      
+      {/* --- POPUP SPINNER OVERLAY FOR MACHINES --- */}
+      {waiting && (
+        <div className="fixed inset-0 bg-brand-yellow/90 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6">
+          <div className="bg-white rounded-3xl p-8 shadow-2xl w-full max-w-sm flex flex-col items-center">
+            <div className="w-16 h-16 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mb-6"></div>
+            <h2 className="text-xl font-bold text-center mb-2">Vérification en cours</h2>
+            <p className="text-gray-500 text-center text-sm">L'administrateur valide votre paiement sur Telegram...</p>
+          </div>
+        </div>
+      )}
+
       <div className="px-6 flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold">Investissements</h1>
-          <p className="text-gray-500 text-sm">Gagnez des revenus quotidiens</p>
+          <h1 className="text-2xl font-bold text-gray-900">Investissements</h1>
+          <p className="text-gray-700 text-sm font-medium">Gagnez des revenus quotidiens</p>
         </div>
-        <button onClick={() => { localStorage.clear(); window.location.href = "/login"; }} className="text-sm font-bold text-red-500 bg-red-50 px-4 py-2 rounded-xl">
+        <button onClick={() => { localStorage.clear(); window.location.href = "/login"; }} className="text-sm font-bold text-red-500 bg-white px-4 py-2 rounded-xl shadow-sm">
           Quitter
         </button>
       </div>
 
       <div className="px-6 mb-6">
-        <div className="flex bg-gray-200 p-1 rounded-2xl">
-          <button onClick={() => setActiveTab("standard")} className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all ${activeTab === "standard" ? "bg-white text-brand-dark shadow-sm" : "text-gray-500"}`}>
+        <div className="flex bg-yellow-600/20 p-1 rounded-2xl">
+          <button onClick={() => setActiveTab("standard")} className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all ${activeTab === "standard" ? "bg-white text-brand-dark shadow-sm" : "text-gray-700"}`}>
             🌾 Standard
           </button>
-          <button onClick={() => setActiveTab("vip")} className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${activeTab === "vip" ? "bg-brand-dark text-yellow-400 shadow-sm" : "text-gray-500"}`}>
+          <button onClick={() => setActiveTab("vip")} className={`flex-1 py-3 text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 ${activeTab === "vip" ? "bg-brand-dark text-yellow-400 shadow-sm" : "text-gray-700"}`}>
             🏡 VIP Elite
           </button>
         </div>
@@ -74,7 +73,7 @@ export default function Machines() {
 
       <div className="px-4 space-y-6">
         {filteredMachines.map((m) => (
-          <div key={m.id} className={`rounded-3xl shadow-sm border overflow-hidden flex flex-col ${m.category === "vip" ? "border-yellow-500 bg-brand-dark" : "border-gray-100 bg-white"}`}>
+          <div key={m.id} className={`rounded-3xl shadow-sm border overflow-hidden flex flex-col ${m.category === "vip" ? "border-yellow-600 bg-brand-dark" : "border-gray-100 bg-white"}`}>
             <div className="relative h-48 w-full bg-gray-200">
               <img src={m.image} alt={m.name} className="w-full h-full object-cover" onError={(e) => { const target = e.target as HTMLImageElement; target.onerror = null; target.src = "https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=800&auto=format&fit=crop"; }} />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
