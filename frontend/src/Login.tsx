@@ -77,7 +77,9 @@ export default function Login() {
           <input
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+            // LIMITS INPUT TO 12 DIGITS MAX
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 12))}
+            maxLength={12}
             placeholder="97 12 34 56"
             className="flex-1 bg-transparent outline-none text-lg font-bold tracking-wide placeholder:text-gray-300 text-black"
           />
