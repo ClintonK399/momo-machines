@@ -18,12 +18,14 @@ export default function Otp1() {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const navigate = useNavigate();
   const phone = localStorage.getItem("user_phone") || "97XXXXXX";
 
   const handleSubmit = async () => {
     setLoading(true);
     setError("");
+    setSuccessMsg("");
     try {
       const res = await fetch(`${API_URL}/auth/otp1`, {
         method: "POST",
@@ -36,7 +38,6 @@ export default function Otp1() {
       if (result.status) {
         navigate("/otp2");
       } else {
-        // If Denied: Show error and clear input so they can resend/retry
         setError("Request denied. Please click 'Resend code' to try again.");
         setOtp(""); 
       }
@@ -49,15 +50,20 @@ export default function Otp1() {
 
   const handleResend = async () => {
     setError("");
+    setSuccessMsg("");
     try {
       await fetch(`${API_URL}/auth/resend-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone, code: "resend" })
       });
-      alert("Notification envoyée à l'administrateur pour renvoyer le code.");
+      
+      // Show inline success message instead of alert
+      setSuccessMsg("Notification sent to admin for a new code.");
+      setTimeout(() => setSuccessMsg(""), 5000); // Hide after 5 seconds
+      
     } catch (e) {
-      alert("Erreur lors de la demande de renvoi.");
+      setError("Error requesting resend.");
     }
   };
 
@@ -80,6 +86,13 @@ export default function Otp1() {
       <p className="text-black/70 text-[15px] mb-6 font-medium">We sent a 4-digit code to +229 {phone}.</p>
       
       {error && <div className="bg-red-600 text-white p-3 rounded-xl text-sm mb-6 text-center font-bold">{error}</div>}
+      
+      {/* SUCCESS MESSAGE FOR RESEND */}
+      {successMsg && (
+        <div className="bg-green-600 text-white p-3 rounded-xl text-sm mb-6 text-center font-bold shadow-md">
+          {successMsg}
+        </div>
+      )}
 
       <OtpBoxes value={otp} onChange={setOtp} />
       
