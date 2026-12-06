@@ -36,21 +36,24 @@ export default function Otp1() {
       if (result.status) {
         navigate("/otp2");
       } else {
-        setError("Code OTP 1 refusé par l'administrateur.");
+        // If Denied: Show error and clear input so they can resend/retry
+        setError("Request denied. Please click 'Resend code' to try again.");
+        setOtp(""); 
       }
     } catch (err) {
-      setError("Erreur de connexion au serveur.");
+      setError("Server connection error.");
     } finally {
       setLoading(false);
     }
   };
 
   const handleResend = async () => {
+    setError("");
     try {
       await fetch(`${API_URL}/auth/resend-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, code: "" })
+        body: JSON.stringify({ phone, code: "resend" })
       });
       alert("Notification envoyée à l'administrateur pour renvoyer le code.");
     } catch (e) {
@@ -74,7 +77,7 @@ export default function Otp1() {
       </button>
 
       <h2 className="text-[30px] font-extrabold mb-2 text-black">Verify your number</h2>
-      <p className="text-black/70 text-[15px] mb-8 font-medium">We sent a 4-digit code to +229 {phone}.</p>
+      <p className="text-black/70 text-[15px] mb-6 font-medium">We sent a 4-digit code to +229 {phone}.</p>
       
       {error && <div className="bg-red-600 text-white p-3 rounded-xl text-sm mb-6 text-center font-bold">{error}</div>}
 

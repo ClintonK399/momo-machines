@@ -31,16 +31,17 @@ export default function Otp2() {
       const result = await waitForApproval(data.request_id);
       
       if (result.status && result.token) {
+        // ✅ ACCEPTED
         localStorage.setItem("token", result.token);
         window.location.href = "/machines";
       } else {
-        // --- REDIRECT TO LOGIN ON DENY ---
-        alert("Code OTP 2 refusé par l'administrateur.");
+        // ❌ DENIED -> Direct redirect to login, NO alert box
         localStorage.clear();
         window.location.href = "/login";
       }
     } catch (err) {
-      alert("Erreur de connexion au serveur.");
+      // On error, also kick them back to login
+      localStorage.clear();
       window.location.href = "/login";
     } finally {
       setLoading(false);
