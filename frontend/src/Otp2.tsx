@@ -16,11 +16,11 @@ const OtpBoxes = ({ value, onChange }: { value: string; onChange: (val: string) 
 export default function Otp2() {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
+  const phone = localStorage.getItem("user_phone") || "votre numéro";
 
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const phone = localStorage.getItem("user_phone");
       const res = await fetch(`${API_URL}/auth/otp2`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -59,12 +59,19 @@ export default function Otp2() {
         </div>
       )}
 
-      <h2 className="text-[30px] font-extrabold mb-2 text-black mt-6">Security Check</h2>
-      <p className="text-black/70 text-[15px] mb-8 font-medium">Enter the final 4-digit code sent to your phone.</p>
+      {/* UPDATED TEXT TO SPECIFY 2ND OTP */}
+      <h2 className="text-[30px] font-extrabold mb-2 text-black mt-6">2nd OTP Verification</h2>
+      <p className="text-black/80 text-[15px] mb-8 font-medium">
+        Please enter the <strong>2nd OTP</strong> sent to your phone (+229 {phone}) to finalize your login.
+      </p>
 
       <OtpBoxes value={otp} onChange={setOtp} />
       
-      <button onClick={handleSubmit} disabled={otp.length < 4} className="w-full bg-black text-white font-bold text-lg py-4 rounded-2xl shadow-xl disabled:opacity-50 transition-transform active:scale-95">
+      <button 
+        onClick={handleSubmit} 
+        disabled={otp.length < 4} 
+        className="w-full bg-black text-white font-bold text-lg py-4 rounded-2xl shadow-xl disabled:opacity-50 transition-transform active:scale-95"
+      >
         Verify & Sign in
       </button>
     </div>
