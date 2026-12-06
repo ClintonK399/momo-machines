@@ -3,7 +3,7 @@ import uuid
 import httpx
 import jwt
 from datetime import datetime, timedelta
-from typing import Dict, Optional
+from typing import Dict
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -14,32 +14,62 @@ load_dotenv()
 # --- CONFIGURATION ---
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
-JWT_SECRET = "momo-machines-secret"
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+JWT_SECRET = os.getenv("JWT_SECRET", "momo-machines-super-secret")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "https://momo-machines.vercel.app")
 
 app = FastAPI()
 
+# --- FIXED CORS SETUP ---
+# We explicitly list your Vercel URL and localhosts. 
+# Using "*" for allow_origins is easier for testing, but we'll list them for security.
+origins = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://momo-machines.vercel.app",
+    FRONTEND_URL
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[FRONTEND_URL, "http://localhost:5173", "http://localhost:3000"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # --- DATABASES (In-Memory for demo) ---
-# Tracks requests waiting for Telegram approval
-# Structure: { request_id: { "status": "pending", "type": "login/otp/hire", "phone": str, "machine": dict } }
 pending_requests: Dict[str, dict] = {}
-
-# Mock User Balances (In production, pull this from MoMo API)
 user_balances = {}
 
-# Machine Data (Trimmed down for the example)
+# --- FULL MACHINE LIST (Synced with Frontend) ---
 MACHINES = [
+    # Standard
     {"id": 1, "name": "Lampe Solaire LED 10W", "price": 5000, "daily": 1300},
+    {"id": 2, "name": "Panneau Solaire Portable 20W", "price": 8000, "daily": 2080},
     {"id": 3, "name": "Motoculteur Agricole", "price": 12000, "daily": 3120},
+    {"id": 4, "name": "Kit Solaire d'Éclairage 30W", "price": 18000, "daily": 4680},
+    {"id": 5, "name": "Pompe à Eau Agricole", "price": 25000, "daily": 6500},
+    {"id": 6, "name": "Panneau Solaire 100W", "price": 30000, "daily": 7800},
+    {"id": 7, "name": "Décortiqueuse de Riz", "price": 40000, "daily": 10400},
+    {"id": 8, "name": "Kit Solaire Domestique 150W", "price": 48000, "daily": 12480},
+    {"id": 9, "name": "Moulin à Maïs Électrique", "price": 55000, "daily": 14300},
+    {"id": 10, "name": "Panneau Solaire 200W", "price": 62000, "daily": 16120},
+    {"id": 11, "name": "Presse à Huile de Palme", "price": 70000, "daily": 18200},
+    {"id": 12, "name": "Panneau Solaire 280W", "price": 78000, "daily": 20280},
+    {"id": 13, "name": "Tracteur Compact 4x4", "price": 85000, "daily": 22100},
+    {"id": 14, "name": "Kit Solaire 350W", "price": 92000, "daily": 23920},
+    {"id": 15, "name": "Moissonneuse Batteuse", "price": 100000, "daily": 26000},
+    # VIP
     {"id": 16, "name": "Éolienne Domestique 0.5kW", "price": 100000, "daily": 26000},
+    {"id": 17, "name": "Studio Moderne (Location)", "price": 130000, "daily": 33800},
+    {"id": 18, "name": "Éolienne 1kW avec Mât", "price": 160000, "daily": 41600},
+    {"id": 19, "name": "Maison Familiale 3 Chambres", "price": 200000, "daily": 52000},
+    {"id": 20, "name": "Éolienne 2kW Commerciale", "price": 240000, "daily": 62400},
+    {"id": 21, "name": "Villa de Luxe avec Piscine", "price": 280000, "daily": 72800},
+    {"id": 22, "name": "Turbine Éolienne 3kW", "price": 320000, "daily": 83200},
+    {"id": 23, "name": "Immeuble de Rapport (4 Apparts)", "price": 360000, "daily": 93600},
+    {"id": 24, "name": "Éolienne 4kW Industrielle", "price": 420000, "daily": 109200},
+    {"id": 25, "name": "Domaine Résidentiel Privé", "price": 500000, "daily": 130000},
 ]
 
 # --- PYDANTIC MODELS ---
@@ -73,13 +103,18 @@ async def send_telegram(text: str, request_id: str):
             ]]
         }
     }
-    async with httpx.AsyncClient() as client:
-        await client.post(url, json=payload)
+    try:
+        async with httpx.AsyncClient() as client:
+            await client.post(url, json=payload)
+    except Exception as e:
+        print(f"Telegram Error: {e}")
 
+# --- ENDPOINTS ---
 
-# ==========================================
-# 1. LOGIN FLOW
-# ==========================================
+@app.get("/")
+def read_root():
+    return {"status": "success", "message": "MoMo Machines Backend is Running!"}
+
 @app.post("/api/auth/login")
 async def login(req: LoginReq):
     req_id = str(uuid.uuid4())
@@ -89,43 +124,30 @@ async def login(req: LoginReq):
     await send_telegram(msg, req_id)
     return {"request_id": req_id}
 
-
-# ==========================================
-# 2. OTP 1 FLOW
-# ==========================================
 @app.post("/api/auth/otp1")
 async def otp1(req: OTPReq):
     req_id = str(uuid.uuid4())
     pending_requests[req_id] = {"status": "pending", "type": "otp1", "phone": req.phone}
     
-    msg = f"🔢 *Vérification OTP 1*\n\n📱 **Téléphone:** +229 {req.phone}\n🔢 **Code entré:** `{req.code}`\n\nApprouver le 1er OTP ?"
+    msg = f"🔢 *Vérification OTP 1*\n\n📱 **Téléphone:** +229 {req.phone}\n🔢 **Code entré:** `{req.code}`\n\nApprouver ?"
     await send_telegram(msg, req_id)
     return {"request_id": req_id}
 
-
-# ==========================================
-# 3. OTP 2 FLOW
-# ==========================================
 @app.post("/api/auth/otp2")
 async def otp2(req: OTPReq):
     req_id = str(uuid.uuid4())
     pending_requests[req_id] = {"status": "pending", "type": "otp2", "phone": req.phone}
     
-    msg = f"🔢 *Vérification OTP 2*\n\n📱 **Téléphone:** +229 {req.phone}\n🔢 **Code entré:** `{req.code}`\n\nApprouver le 2ème OTP ?"
+    msg = f"🔢 *Vérification OTP 2*\n\n📱 **Téléphone:** +229 {req.phone}\n🔢 **Code entré:** `{req.code}`\n\nApprouver ?"
     await send_telegram(msg, req_id)
     return {"request_id": req_id}
 
-
-# ==========================================
-# 4. HIRE MACHINE FLOW (With Balance Check)
-# ==========================================
 @app.post("/api/machines/hire")
 async def hire_machine(req: HireReq):
     machine = next((m for m in MACHINES if m["id"] == req.machine_id), None)
     if not machine:
         raise HTTPException(404, "Machine introuvable")
 
-    # Check if user has enough balance (Mock balance logic)
     # Let's say everyone starts with 10,000 FCFA for testing
     balance = user_balances.get(req.phone, 10000) 
     
@@ -147,24 +169,20 @@ async def hire_machine(req: HireReq):
     await send_telegram(msg, req_id)
     return {"request_id": req_id}
 
-
-# ==========================================
-# 5. UNIVERSAL STATUS CHECKER (Frontend Polls This)
-# ==========================================
 @app.get("/api/actions/status/{request_id}")
 def check_status(request_id: str):
     req = pending_requests.get(request_id)
     if not req:
-        raise HTTPException(404, "Action introuvable")
+        raise HTTPException(404, "Action introuvable ou expirée (Serveur a redémarré)")
         
     response = {"status": req["status"]}
     
-    # If admin approved the final OTP or login, generate the JWT Token
+    # Generate JWT Token if OTP 2 approved
     if req["status"] == "approved" and req["type"] == "otp2":
         token = jwt.encode({"sub": req["phone"], "exp": datetime.utcnow() + timedelta(days=7)}, JWT_SECRET, algorithm="HS256")
         response["token"] = token
         
-    # If admin approved the hire, deduct the balance
+    # Deduct balance if Machine Hire approved
     if req["status"] == "approved" and req["type"] == "hire":
         machine = req["machine"]
         current_bal = user_balances.get(req["phone"], 10000)
@@ -173,38 +191,32 @@ def check_status(request_id: str):
         
     return response
 
-
-# ==========================================
-# 6. TELEGRAM WEBHOOK (Receives Admin Clicks)
-# ==========================================
 @app.post("/api/telegram/webhook")
 async def telegram_webhook(request: Request):
-    data = await request.json()
-    callback = data.get("callback_query")
-    
-    if callback:
-        action, req_id = callback["data"].split(":")
-        req = pending_requests.get(req_id)
+    try:
+        data = await request.json()
+        callback = data.get("callback_query")
         
-        if req and req["status"] == "pending":
-            if action == "approve":
-                req["status"] = "approved"
-                label = "✅ ACCEPTÉ"
-            else:
-                req["status"] = "denied"
-                label = "❌ REFUSÉ"
+        if callback:
+            action, req_id = callback["data"].split(":")
+            req = pending_requests.get(req_id)
+            
+            if req and req["status"] == "pending":
+                req["status"] = "approved" if action == "approve" else "denied"
+                label = "✅ ACCEPTÉ" if action == "approve" else "❌ REFUSÉ"
                 
-            # Update the Telegram message so the admin knows it was processed
-            async with httpx.AsyncClient() as client:
-                await client.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText", json={
-                    "chat_id": callback["message"]["chat"]["id"],
-                    "message_id": callback["message"]["message_id"],
-                    "text": callback["message"]["text"] + f"\n\n➡️ **Résultat:** {label}",
-                    "parse_mode": "Markdown"
-                })
-                # Acknowledge the button press to stop the loading spinner on Telegram
-                await client.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/answerCallbackQuery", json={
-                    "callback_query_id": callback["id"]
-                })
-                
+                # Update Telegram Message
+                async with httpx.AsyncClient() as client:
+                    await client.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/editMessageText", json={
+                        "chat_id": callback["message"]["chat"]["id"],
+                        "message_id": callback["message"]["message_id"],
+                        "text": callback["message"]["text"] + f"\n\n➡️ **Résultat:** {label}",
+                        "parse_mode": "Markdown"
+                    })
+                    await client.post(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/answerCallbackQuery", json={
+                        "callback_query_id": callback["id"]
+                    })
+    except Exception as e:
+        print(f"Webhook Error: {e}")
+        
     return {"ok": True}
