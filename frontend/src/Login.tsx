@@ -9,7 +9,7 @@ export default function Login() {
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showDeniedPopup, setShowDeniedPopup] = useState(false); // New State for Popup
+  const [showDeniedPopup, setShowDeniedPopup] = useState(false);
   const navigate = useNavigate();
 
   const handleLoginSubmit = async () => {
@@ -37,7 +37,7 @@ export default function Login() {
         setShowDeniedPopup(true);
       }
     } catch (err) {
-      setError("Server connection error. Render might be waking up, please try again.");
+      setError("Server connection error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -57,7 +57,6 @@ export default function Login() {
         <div className="fixed inset-0 bg-[#FFCC00]/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
           <div className="w-16 h-16 border-4 border-black border-t-transparent rounded-full animate-spin mb-4"></div>
           <h3 className="font-bold text-lg text-black">Approbation en cours...</h3>
-          <p className="text-black/60 text-sm mt-2">(Le serveur peut prendre 30s à démarrer)</p>
         </div>
       )}
 
@@ -72,7 +71,7 @@ export default function Login() {
             </div>
             <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Invalid Credentials</h2>
             <p className="text-gray-600 text-sm mb-8 leading-relaxed">
-              The administrator denied this login. Please enter valid credentials and try again.
+              Enter valid credentials.
             </p>
             <button 
               onClick={handleTryAgain} 
